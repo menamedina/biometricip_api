@@ -65,8 +65,9 @@ Route::middleware(['auth:sanctum', 'tenancy'])->group(function () {
     Route::post('/auth/upload-photo',    [AuthController::class, 'uploadProfilePhoto']);
 
     // Device tokens FCM
-    Route::post('/device-tokens',   [DeviceTokenController::class, 'store']);
-    Route::delete('/device-tokens', [DeviceTokenController::class, 'destroy']);
+    Route::post('/device-tokens',         [DeviceTokenController::class, 'store']);
+    Route::get('/device-tokens/check',    [DeviceTokenController::class, 'check']);
+    Route::delete('/device-tokens',       [DeviceTokenController::class, 'destroy']);
 
     Route::post('/attendance/clock',        [AttendanceController::class, 'clock']);
 

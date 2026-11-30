@@ -43,6 +43,27 @@ class DeviceTokenController extends Controller
     }
 
     /**
+     * Verificar si el token FCM local existe en la BD para este usuario.
+     */
+    public function check(Request $request): JsonResponse
+    {
+        $request->validate([
+            'token' => 'required|string|max:500',
+        ]);
+
+        $exists = DeviceToken::where('user_id', $request->user()->id)
+            ->where('token', $request->token)
+            ->where('is_active', true)
+            ->exists();
+
+        if (!$exists) {
+            return response()->json(['message' => 'Token no registrado'], 404);
+        }
+
+        return response()->json(['message' => 'Token válido']);
+    }
+
+    /**
      * Eliminar token FCM (logout o desregistro).
      */
     public function destroy(Request $request): JsonResponse

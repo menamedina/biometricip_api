@@ -80,7 +80,7 @@ class FcmService
                     'token' => $token,
                     'notification' => [
                         'title' => $title,
-                        'body' => $body,
+                        'body'  => $body,
                     ],
                     'data' => $data,
                 ]);

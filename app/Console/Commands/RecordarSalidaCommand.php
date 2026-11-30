@@ -36,7 +36,7 @@ class RecordarSalidaCommand extends Command
         if ($userId) {
             $resultado = $this->fcm->sendToUser(
                 (int) $userId,
-                '¡No olvides marcar tu salida! [PRUEBA]',
+                '¡No olvides marcar tu salida!',
                 'Este es un recordatorio de prueba. Recuerda registrar tu salida.',
                 ['tipo' => 'recordatorio_salida', 'hora_salida' => Carbon::now()->format('H:i')]
             );
