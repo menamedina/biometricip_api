@@ -883,6 +883,24 @@ class AttendanceController extends Controller
         ]);
     }
 
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        abort_unless($request->user()->elimina_registro, 403, 'No tienes permiso para eliminar registros.');
+
+        $request->validate([
+            'observacion' => 'required|string|max:1000',
+        ]);
+
+        $record = AttendanceRecord::findOrFail($id);
+        $record->observacion = $request->observacion;
+
+        DB::connection('tenant')->statement('SET @audit_user_id = ?', [$request->user()->id]);
+        $record->save();
+        $record->delete();
+
+        return response()->json(['message' => 'Registro eliminado correctamente.']);
+    }
+
     public function storeManual(Request $request): JsonResponse
     {
         abort_unless($request->user()->can('reportes.crear'), 403, 'No tienes permiso para crear registros manuales.');

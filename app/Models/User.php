@@ -51,6 +51,7 @@ class User extends Authenticatable
         'marcacion_global',
         'api_token',
         'scope_registros',
+        'elimina_registro',
     ];
 
     protected $hidden = [
@@ -74,6 +75,7 @@ class User extends Authenticatable
             'ver_todos'             => 'boolean',
             'marcacion_global'      => 'boolean',
             'scope_registros'       => 'string',
+            'elimina_registro'      => 'boolean',
         ];
     }
 

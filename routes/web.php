@@ -147,8 +147,9 @@ Route::middleware(['auth', 'admin', 'tenancy.session'])->group(function () {
     Route::get ('/admin/attendance/employees-by-filter', [ApiAttendanceController::class, 'employeesByFilter']);
     Route::post('/admin/attendance/manual',       [ApiAttendanceController::class, 'storeManual']);
     Route::post('/admin/attendance/manual-equipo', [ApiAttendanceController::class, 'storeManualEquipo']);
-    Route::put ('/admin/attendance/{id}',         [ApiAttendanceController::class, 'update']);
-    Route::get ('/admin/attendance/{id}/photo',   [ApiAttendanceController::class, 'getPhoto']);
+    Route::put   ('/admin/attendance/{id}',         [ApiAttendanceController::class, 'update']);
+    Route::delete('/admin/attendance/{id}',         [ApiAttendanceController::class, 'destroy']);
+    Route::get   ('/admin/attendance/{id}/photo',   [ApiAttendanceController::class, 'getPhoto']);
     Route::get ('/admin/catalogos',               [\App\Http\Controllers\Api\DepartamentoController::class, 'catalogos']);
 });
 

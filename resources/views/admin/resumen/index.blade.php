@@ -180,6 +180,11 @@
                 </div>
             </div>
             <div class="modal-footer">
+                @if(auth()->user()->elimina_registro)
+                <button type="button" class="btn btn-danger btn-sm me-auto" onclick="eliminarRegistro()">Eliminar registro</button>
+                @else
+                <button type="button" class="btn btn-danger btn-sm me-auto" disabled title="No tienes permiso para eliminar registros">Eliminar registro</button>
+                @endif
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="guardarEdicion()">Guardar</button>
             </div>
@@ -741,6 +746,57 @@ async function guardarEdicion() {
         cargarResumen();
     } catch(e) {
         alert('Error al guardar: ' + e.message);
+    }
+}
+
+async function eliminarRegistro() {
+    const id          = document.getElementById('editId').value;
+    const observacion = document.getElementById('editObservacion').value.trim();
+
+    if (!observacion) {
+        Swal.fire({ icon: 'warning', title: 'Observación requerida', text: 'Debes escribir una observación antes de eliminar el registro.' });
+        return;
+    }
+
+    const { isConfirmed } = await Swal.fire({
+        title: '¿Eliminar registro?',
+        text: 'Esta acción no se puede deshacer.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#dc3545',
+    });
+
+    if (!isConfirmed) return;
+
+    Swal.fire({
+        title: 'Eliminando...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+    });
+
+    try {
+        const res = await fetch(`/admin/attendance/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRF-TOKEN': csrfToken,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({ observacion: observacion.trim() }),
+        });
+
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.message || `HTTP ${res.status}`);
+        }
+
+        bootstrap.Modal.getInstance(document.getElementById('modalEditar')).hide();
+        cargarResumen();
+        Swal.fire({ icon: 'success', title: 'Eliminado', text: 'Registro eliminado correctamente.', timer: 2000, showConfirmButton: false });
+    } catch(e) {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Error al eliminar: ' + e.message });
     }
 }
 

@@ -344,6 +344,13 @@
                                     <i class="fa-solid fa-circle-info text-muted ms-1" style="font-size:11px;" title="Permite marcar asistencia desde cualquier ubicación en sedes habilitadas"></i>
                                 </label>
                             </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="empEliminaRegistro" role="switch">
+                                <label class="form-check-label small" for="empEliminaRegistro">
+                                    Elimina registro
+                                    <i class="fa-solid fa-circle-info text-muted ms-1" style="font-size:11px;" title="Permite eliminar registros de asistencia desde el resumen"></i>
+                                </label>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label mb-1">Sedes asignadas</label>
@@ -799,8 +806,7 @@ async function loadEmpleados() {
     if (estado)      url += `&is_active=${estado}`;
     if (horarioId)   url += `&horario_id=${horarioId}`;
     if (empleadorId) url += `&empleador_id=${empleadorId}`;
-    if (isLider && !verTodos) url += `&lider_id=${myUserId}`;
-    else if (liderId)         url += `&lider_id=${liderId}`;
+    if (liderId) url += `&lider_id=${liderId}`;
     if (empresaId)   url += `&empresa_id=${empresaId}`;
 
     try {
@@ -1032,6 +1038,7 @@ async function editEmpleado(id, encryptedId) {
         document.getElementById('empActivo').checked          = !!e.is_active;
         document.getElementById('empVerTodos').checked        = !!e.ver_todos;
         document.getElementById('empMarcacionGlobal').checked = !!e.marcacion_global;
+        document.getElementById('empEliminaRegistro').checked = !!e.elimina_registro;
         document.getElementById('empleadoModalTitle').textContent = 'Editar Usuario';
 
         // Tratamiento de datos
@@ -1120,6 +1127,7 @@ async function saveEmpleado(id) {
         is_active:        document.getElementById('empActivo').checked,
         ver_todos:        document.getElementById('empVerTodos').checked,
         marcacion_global: document.getElementById('empMarcacionGlobal').checked,
+        elimina_registro: document.getElementById('empEliminaRegistro').checked,
     };
     if (isAdminTenant) {
         const selEmp = document.getElementById('empEmpresaId');

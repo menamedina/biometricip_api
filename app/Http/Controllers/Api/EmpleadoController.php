@@ -358,6 +358,7 @@ class EmpleadoController extends Controller
             'is_active'        => 'nullable|boolean',
             'ver_todos'        => 'nullable|boolean',
             'marcacion_global' => 'nullable|boolean',
+            'elimina_registro' => 'nullable|boolean',
             'exportar_empleados' => 'nullable|boolean',
             'importar_empleados' => 'nullable|boolean',
             'crear_empleado'     => 'nullable|boolean',
