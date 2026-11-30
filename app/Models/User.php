@@ -99,12 +99,50 @@ class User extends Authenticatable
     }
 
     /**
-     * Devuelve los IDs del equipo visible para este usuario según su scope_registros.
+     * Devuelve los IDs del equipo visible para este usuario (panel admin).
+     * Si ver_todos=true devuelve todos los empleados de la empresa.
+     * Si es líder devuelve su equipo + él mismo.
+     * Si es empleado regular devuelve solo su propio ID.
+     */
+    public function equipoIds(): array
+    {
+        if ($this->ver_todos) {
+            return User::where('empresa_id', $this->empresa_id)
+                ->where('is_active', true)
+                ->pluck('id')
+                ->toArray();
+        }
+
+        $equipo = User::where('lider_id', $this->id)
+            ->where('empresa_id', $this->empresa_id)
+            ->where('is_active', true)
+            ->pluck('id')
+            ->toArray();
+
+        return empty($equipo) ? [$this->id] : array_merge($equipo, [$this->id]);
+    }
+
+    /**
+     * Query de empleados visibles para este usuario (panel admin, sin incluirse a sí mismo).
+     */
+    public function equipoQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = User::where('empresa_id', $this->empresa_id)->where('is_active', true);
+
+        if (!$this->ver_todos) {
+            $query->where('lider_id', $this->id);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Devuelve los IDs visibles según scope_registros (exclusivo para APIs externas).
      * empresa  → todos los empleados activos de la empresa.
      * equipo   → sus subordinados directos + él mismo.
      * personal → solo su propio ID.
      */
-    public function equipoIds(): array
+    public function equipoIdsApi(): array
     {
         $scope = $this->scope_registros ?? ($this->ver_todos ? 'empresa' : 'personal');
 
@@ -125,22 +163,6 @@ class User extends Authenticatable
         }
 
         return [$this->id];
-    }
-
-    /**
-     * Query de empleados visibles para este usuario (sin incluirse a sí mismo).
-     */
-    public function equipoQuery(): \Illuminate\Database\Eloquent\Builder
-    {
-        $query = User::where('empresa_id', $this->empresa_id)->where('is_active', true);
-
-        $scope = $this->scope_registros ?? ($this->ver_todos ? 'empresa' : 'personal');
-
-        if ($scope !== 'empresa') {
-            $query->where('lider_id', $this->id);
-        }
-
-        return $query;
     }
 
     public function isAdmin(): bool
