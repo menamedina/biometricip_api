@@ -1016,8 +1016,26 @@ class AttendanceController extends Controller
             return null;
         }
 
+        // Corregir rotación EXIF (JPEGs de celular vienen rotados)
+        if ($imageType === 'jpeg' || $imageType === 'jpg') {
+            $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($imageData));
+            $orientation = $exif['Orientation'] ?? 1;
+            $src = match ($orientation) {
+                3 => imagerotate($src, 180, 0),
+                6 => imagerotate($src, -90, 0),
+                8 => imagerotate($src, 90, 0),
+                default => $src,
+            };
+        }
+
         $origW = imagesx($src);
         $origH = imagesy($src);
+
+        // Si está en portrait (alto > ancho), intercambiar dimensiones del thumb
+        if ($origH > $origW) {
+            [$width, $height] = [$height, $width];
+        }
+
         $thumb = imagecreatetruecolor($width, $height);
 
         if (in_array($imageType, ['png', 'webp'])) {
