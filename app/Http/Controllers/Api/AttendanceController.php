@@ -246,7 +246,11 @@ class AttendanceController extends Controller
         $fotoBase64 = null;
         $thumbBase64 = null;
         if ($request->filled('foto_evidencia')) {
+            Log::info('[FOTO] procesando foto', ['empresa_id' => $authUser->empresa_id, 'foto_len' => strlen($request->foto_evidencia)]);
             [$fotoBase64, $thumbBase64] = $this->procesarFoto($request->foto_evidencia, (int) $authUser->empresa_id);
+            Log::info('[FOTO] resultado', ['thumb_path' => $thumbBase64 ?? 'null']);
+        } else {
+            Log::info('[FOTO] sin foto_evidencia en el request');
         }
 
         $fechaHora = Carbon::now(config('app.timezone'));
@@ -1005,8 +1009,10 @@ class AttendanceController extends Controller
 
     private function guardarThumbnailEnDisco(string $imageData, string $imageType, int $empresaId, int $width, int $height): ?string
     {
+        Log::info('[FOTO] guardarThumbnail inicio', ['empresa_id' => $empresaId, 'imageType' => $imageType, 'data_len' => strlen($imageData)]);
         $src = imagecreatefromstring($imageData);
         if ($src === false) {
+            Log::error('[FOTO] imagecreatefromstring falló');
             return null;
         }
 
@@ -1032,6 +1038,7 @@ class AttendanceController extends Controller
         imagedestroy($thumb);
 
         if (!$output) {
+            Log::error('[FOTO] ob_get_clean vacío, fallo al generar imagen');
             return null;
         }
 
@@ -1040,7 +1047,8 @@ class AttendanceController extends Controller
         $filename = Str::uuid() . '.' . $ext;
         $path     = "fotos/{$empresaId}/{$mes}/{$filename}";
 
-        Storage::disk('local')->put($path, $output);
+        $saved = Storage::disk('local')->put($path, $output);
+        Log::info('[FOTO] Storage::put', ['path' => $path, 'saved' => $saved, 'size_bytes' => strlen($output)]);
 
         return $path;
     }
