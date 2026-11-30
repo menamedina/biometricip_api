@@ -23,16 +23,8 @@ class AttendanceController extends Controller
 {
     private function attendanceScopeUserIds(User $user): \Illuminate\Support\Collection
     {
-        $scope = $user->scope_registros ?? ($user->ver_todos ? 'empresa' : 'personal');
-
-        if ($scope === 'empresa') {
+        if ($user->ver_todos) {
             return User::where('empresa_id', $user->empresa_id)->pluck('id');
-        }
-
-        if ($scope === 'equipo') {
-            return User::where('empresa_id', $user->empresa_id)
-                ->where(fn($q) => $q->where('id', $user->id)->orWhere('lider_id', $user->id))
-                ->pluck('id');
         }
 
         return collect([$user->id]);
