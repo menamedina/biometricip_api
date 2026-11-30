@@ -1031,9 +1031,9 @@ class AttendanceController extends Controller
         $origW = imagesx($src);
         $origH = imagesy($src);
 
-        // Si está en portrait (alto > ancho), intercambiar dimensiones del thumb
-        if ($origH > $origW) {
-            [$width, $height] = [$height, $width];
+        // Si la imagen es landscape (ancho > alto), adaptar dimensiones del thumb
+        if ($origW > $origH) {
+            [$width, $height] = [$height, $width]; // 450x800 → 800x450
         }
 
         $thumb = imagecreatetruecolor($width, $height);
