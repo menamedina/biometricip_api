@@ -531,6 +531,22 @@ class PublicAttendanceController extends Controller
             return null;
         }
 
+        // Corregir rotación según EXIF (solo aplica a JPEG)
+        if ($imageType === 'jpeg' || $imageType === 'jpg') {
+            try {
+                $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($imageData));
+                $orientation = $exif['Orientation'] ?? 1;
+                $src = match ($orientation) {
+                    3 => imagerotate($src, 180, 0),
+                    6 => imagerotate($src, -90, 0),
+                    8 => imagerotate($src, 90, 0),
+                    default => $src,
+                };
+            } catch (\Throwable) {
+                // Si no hay EXIF, continuar sin rotar
+            }
+        }
+
         $origW = imagesx($src);
         $origH = imagesy($src);
         $thumb = imagecreatetruecolor($width, $height);
