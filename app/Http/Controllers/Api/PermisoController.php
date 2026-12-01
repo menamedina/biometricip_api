@@ -36,7 +36,11 @@ class PermisoController extends Controller
             if ($request->filled('user_id') && in_array((int) $request->user_id, $scopeIds)) {
                 $query->where('user_id', $request->user_id);
             } else {
-                $query->whereIn('user_id', $scopeIds);
+                // Ver los permisos del equipo + los que el usuario creó (aunque sean de fuera del equipo)
+                $query->where(function ($q) use ($scopeIds, $authUser) {
+                    $q->whereIn('user_id', $scopeIds)
+                      ->orWhere('creado_por', $authUser->id);
+                });
             }
         } elseif ($request->filled('user_id')) {
             $query->where('user_id', $request->user_id);
