@@ -81,6 +81,14 @@ Route::middleware(['auth:sanctum', 'tenancy'])->group(function () {
     Route::post('/kiosco/identificar',              [KioscoController::class, 'identificar']);
     Route::get ('/kiosco/empleados-descriptores',   [KioscoController::class, 'empleadosDescriptores']);
 
+    // Permisos — accesible por todos los empleados autenticados
+    Route::get   ('/permisos/tipos',       [PermisoController::class, 'tiposPermiso']);
+    Route::get   ('/permisos',             [PermisoController::class, 'index']);
+    Route::post  ('/permisos',             [PermisoController::class, 'store']);
+    Route::post  ('/permisos/{id}/aprobar',[PermisoController::class, 'aprobar']);
+    Route::post  ('/permisos/{id}/rechazar',[PermisoController::class, 'rechazar']);
+    Route::delete('/permisos/{id}',        [PermisoController::class, 'destroy']);
+
     Route::middleware('admin')->group(function () {
         Route::apiResource('sedes', SedeController::class);
         Route::get ('/sedes/{sede}/qr',                   [SedeController::class, 'qr']);
@@ -130,14 +138,8 @@ Route::middleware(['auth:sanctum', 'tenancy'])->group(function () {
         // Horarios
         Route::apiResource('horarios', HorarioController::class);
 
-        // Permisos
-        Route::get   ('/permisos/tipos',       [PermisoController::class, 'tiposPermiso']);
-        Route::get   ('/permisos',             [PermisoController::class, 'index']);
-        Route::post  ('/permisos',             [PermisoController::class, 'store']);
-        Route::put   ('/permisos/{id}',        [PermisoController::class, 'update']);
-        Route::post  ('/permisos/{id}/aprobar',[PermisoController::class, 'aprobar']);
-        Route::post  ('/permisos/{id}/rechazar',[PermisoController::class, 'rechazar']);
-        Route::delete('/permisos/{id}',        [PermisoController::class, 'destroy']);
+        // Permisos — edición solo para admin
+        Route::put('/permisos/{id}', [PermisoController::class, 'update']);
 
         // Festivos
         Route::apiResource('festivos', FestivoController::class);
