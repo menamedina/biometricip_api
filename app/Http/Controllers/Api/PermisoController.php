@@ -10,6 +10,7 @@ use App\Models\TipoPermiso;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class PermisoController extends Controller
@@ -17,11 +18,13 @@ class PermisoController extends Controller
     public function index(Request $request): JsonResponse
     {
         $authUser = $request->user();
+        Log::info('[Permisos.index] inicio', ['user_id' => $authUser->id, 'role' => $authUser->role]);
 
         // Scope de visibilidad: empleado → solo suyos; líder → su equipo; admin → todos
         $scopeIds = null;
         if ($authUser->cannot('permisos.ver')) {
             $scopeIds = [$authUser->id];
+            Log::info('[Permisos.index] scope: solo suyos', ['scopeIds' => $scopeIds]);
         } else {
             $equipoIds = $authUser->equipoIds();
             if ($authUser->ver_todos || count($equipoIds) > 1) {
@@ -69,7 +72,13 @@ class PermisoController extends Controller
             });
         }
 
-        $permisos = $query->paginate($request->per_page ?? 30);
+        try {
+            $permisos = $query->paginate($request->per_page ?? 30);
+            Log::info('[Permisos.index] query ok', ['total' => $permisos->total()]);
+        } catch (\Throwable $e) {
+            Log::error('[Permisos.index] query falló', ['error' => $e->getMessage()]);
+            throw $e;
+        }
 
         // Adjuntar datos de usuarios desde BD central
         $allUserIds = $permisos->pluck('user_id')
