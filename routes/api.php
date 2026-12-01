@@ -131,6 +131,7 @@ Route::middleware(['auth:sanctum', 'tenancy'])->group(function () {
         Route::apiResource('horarios', HorarioController::class);
 
         // Permisos
+        Route::get   ('/permisos/tipos',       [PermisoController::class, 'tiposPermiso']);
         Route::get   ('/permisos',             [PermisoController::class, 'index']);
         Route::post  ('/permisos',             [PermisoController::class, 'store']);
         Route::put   ('/permisos/{id}',        [PermisoController::class, 'update']);

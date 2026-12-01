@@ -113,6 +113,10 @@ Route::post('/asistencia-dr/{webToken}/{sedeCode}/{token}',  [PublicAttendanceCo
 
 Route::get('/api/login-images', [LoginImageController::class, 'index']);
 
+// Aprobación/rechazo de permisos desde correo (URL firmada, sin autenticación)
+Route::get('/permisos/email/{id}/aprobar',  [\App\Http\Controllers\Api\PermisoController::class, 'aprobarEmail'])->name('permisos.email.aprobar');
+Route::get('/permisos/email/{id}/rechazar', [\App\Http\Controllers\Api\PermisoController::class, 'rechazarEmail'])->name('permisos.email.rechazar');
+
 Route::get('/admin/login',  [LoginController::class, 'showLogin'])->name('admin.login.show');
 Route::post('/admin/login', [LoginController::class, 'login'])->name('admin.login');
 

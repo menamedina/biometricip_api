@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\TenantHelper;
 use App\Http\Controllers\Controller;
+use App\Mail\PermisoSolicitadoMail;
 use App\Models\Permiso;
 use App\Models\TipoPermiso;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class PermisoController extends Controller
 {
@@ -100,7 +103,38 @@ class PermisoController extends Controller
 
         $permiso = Permiso::create($data);
         $permiso->load('tipoPermiso');
-        $permiso->user = User::find($data['user_id'], ['id','name','codigo_empleado']);
+        $empleado = User::find($data['user_id'], ['id','name','codigo_empleado','lider_id','empresa_id']);
+        $permiso->user = $empleado;
+
+        // Notificar al jefe inmediato del empleado asignado al permiso
+        if ($empleado && $empleado->lider_id) {
+            $lider = User::find($empleado->lider_id, ['id','name','email']);
+            if ($lider && $lider->email) {
+                $permisoData = [
+                    'id'          => $permiso->id,
+                    'tipo'        => $permiso->tipoPermiso->nombre ?? ($permiso->tipo ?? '—'),
+                    'fecha_inicio' => $permiso->fecha_inicio
+                        ? $permiso->fecha_inicio->format('d/m/Y H:i')
+                        : ($permiso->fecha ? $permiso->fecha->format('d/m/Y') : '—'),
+                    'fecha_fin'   => $permiso->fecha_fin
+                        ? $permiso->fecha_fin->format('d/m/Y H:i')
+                        : '—',
+                    'motivo'      => $permiso->motivo,
+                ];
+                $empresaId = $empleado->empresa_id;
+                try {
+                    Mail::to($lider->email)->send(
+                        new PermisoSolicitadoMail($lider, $empleado, $permisoData, $empresaId)
+                    );
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('PermisoController: fallo envío email al lider', [
+                        'lider_id' => $lider->id,
+                        'error'    => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
         return response()->json(['data' => $permiso], 201);
     }
 
@@ -149,5 +183,57 @@ class PermisoController extends Controller
     {
         $tipos = TipoPermiso::where('is_active', true)->orderBy('nombre')->get();
         return response()->json($tipos);
+    }
+
+    public function aprobarEmail(Request $request, int $id)
+    {
+        return $this->resolverEmail($request, $id, 'aprobado', 'Permiso aprobado correctamente.');
+    }
+
+    public function rechazarEmail(Request $request, int $id)
+    {
+        return $this->resolverEmail($request, $id, 'rechazado', 'Permiso rechazado.');
+    }
+
+    private function resolverEmail(Request $request, int $id, string $estado, string $mensaje)
+    {
+        if (! $request->hasValidSignature()) {
+            abort(403, 'El enlace no es valido o ha expirado.');
+        }
+
+        $empresaId = (int) $request->query('empresa_id');
+        $liderId   = (int) $request->query('lider_id');
+
+        if (! $empresaId) {
+            abort(400, 'Parametros invalidos.');
+        }
+
+        TenantHelper::switchTenant($empresaId);
+
+        $permiso = Permiso::find($id);
+
+        if (! $permiso) {
+            return response()->view('emails.permiso-email-resultado', [
+                'mensaje' => 'El permiso no existe.',
+                'tipo'    => 'error',
+            ]);
+        }
+
+        if ($permiso->estado !== 'pendiente') {
+            return response()->view('emails.permiso-email-resultado', [
+                'mensaje' => 'Este permiso ya fue procesado (estado actual: ' . $permiso->estado . ').',
+                'tipo'    => 'info',
+            ]);
+        }
+
+        $permiso->update([
+            'estado'       => $estado,
+            'aprobado_por' => $liderId ?: null,
+        ]);
+
+        return response()->view('emails.permiso-email-resultado', [
+            'mensaje' => $mensaje,
+            'tipo'    => $estado === 'aprobado' ? 'success' : 'danger',
+        ]);
     }
 }
