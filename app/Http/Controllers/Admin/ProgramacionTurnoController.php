@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\ProgramacionTurnoExport;
 use App\Exports\SimpleCollectionExport;
 use App\Http\Controllers\Controller;
 use App\Models\Cargo;
@@ -237,23 +238,58 @@ class ProgramacionTurnoController extends Controller
         $cargos   = Cargo::whereIn('id', $usuarios->pluck('cargo_id')->filter()->unique())->pluck('nombre', 'id');
         $deptos   = Departamento::whereIn('id', $usuarios->pluck('departamento_id')->filter()->unique())->pluck('nombre', 'id');
 
-        $rows = $programaciones->map(function ($prog) use ($usuarios, $horarios, $cargos, $deptos) {
+        // Permisos aprobados que se solapan con la semana
+        $hoy       = Carbon::today()->toDateString();
+        $semanaFin = Carbon::parse($semanaInicio)->addDays(6)->toDateString();
+
+        $permisosMap = Permiso::whereIn('user_id', $userIds)
+            ->where('estado', 'aprobado')
+            ->where(function ($q) use ($hoy, $semanaFin) {
+                $q->where(function ($q2) use ($hoy, $semanaFin) {
+                    $q2->whereNotNull('fecha_inicio')
+                       ->where('fecha_inicio', '<=', $semanaFin . ' 23:59:59')
+                       ->where('fecha_fin',    '>=', $hoy . ' 00:00:00');
+                })->orWhere(function ($q2) use ($hoy, $semanaFin) {
+                    $q2->whereNull('fecha_inicio')
+                       ->whereBetween('fecha', [$hoy, $semanaFin]);
+                });
+            })
+            ->with('tipoPermiso')
+            ->get()
+            ->groupBy('user_id');
+
+        $highlightRows = [];
+        $rows = $programaciones->map(function ($prog) use ($usuarios, $horarios, $cargos, $deptos, $permisosMap) {
             $user = $usuarios->get($prog->user_id);
             if (!$user) return null;
 
+            $permisos     = $permisosMap->get($user->id, collect());
+            $permisoTexto = $permisos->map(fn($p) =>
+                ($p->tipoPermiso?->nombre ?? 'Permiso') .
+                ($p->fecha_inicio ? ' ' . $p->fecha_inicio->format('d/m') . '-' . $p->fecha_fin?->format('d/m') : '')
+            )->implode(', ');
+
             return [
-                'Empleado'          => $user->name,
-                'Cargo'             => $cargos[$user->cargo_id] ?? '—',
-                'Departamento'      => $deptos[$user->departamento_id] ?? '—',
-                'Turno Actual'      => $horarios[$user->horario_id] ?? '—',
-                'Turno Programado'  => $horarios[$prog->horario_id] ?? '—',
-                'Semana Inicio'     => $prog->semana_inicio,
+                'Empleado'         => $user->name,
+                'Cargo'            => $cargos[$user->cargo_id] ?? '—',
+                'Departamento'     => $deptos[$user->departamento_id] ?? '—',
+                'Turno Actual'     => $horarios[$user->horario_id] ?? '—',
+                'Turno Programado' => $horarios[$prog->horario_id] ?? '—',
+                'Semana Inicio'    => $prog->semana_inicio,
+                'Permiso'          => $permisoTexto ?: '—',
             ];
         })->filter()->values()->toArray();
 
+        // Detectar índices (0-based) de filas con permiso activo
+        foreach ($rows as $i => $row) {
+            if (($row['Permiso'] ?? '—') !== '—') {
+                $highlightRows[] = $i;
+            }
+        }
+
         $filename = 'programacion_turno_' . $semanaInicio . '.xlsx';
 
-        return Excel::download(new SimpleCollectionExport($rows), $filename);
+        return Excel::download(new ProgramacionTurnoExport($rows, $highlightRows), $filename);
     }
 
     /**
