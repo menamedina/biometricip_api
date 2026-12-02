@@ -8,6 +8,7 @@ use App\Mail\PermisoSolicitadoMail;
 use App\Models\Permiso;
 use App\Models\TipoPermiso;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -106,7 +107,7 @@ class PermisoController extends Controller
             'fecha_fin'       => 'required|date|after:fecha_inicio',
             'motivo'          => 'nullable|string|max:500',
         ]);
-        $data['fecha']      = now()->toDateString();
+        $data['fecha']      = Carbon::parse($data['fecha_inicio'])->toDateString();
         $data['estado']     = 'pendiente';
         $data['creado_por'] = $request->user()->id;
 
