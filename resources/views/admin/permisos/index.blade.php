@@ -188,6 +188,13 @@ div.dataTables_wrapper div.dataTables_info {
 const csrfToken = '{{ csrf_token() }}';
 const isLider   = {{ \App\Models\User::where('lider_id', auth()->id())->exists() ? 'true' : 'false' }};
 const myUserId  = {{ auth()->id() }};
+
+// Helpers de fecha en hora local (evita desfase UTC en Colombia)
+function localDateStr(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function firstDayOfMonth() { const d = new Date(); d.setDate(1); return d; }
+function addDays(d, n)      { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
 const canAprobarPermiso  = {{ auth()->user()->can('permisos.aprobar')  ? 'true' : 'false' }};
 const canEliminarPermiso = {{ auth()->user()->can('permisos.eliminar') ? 'true' : 'false' }};
 const estadoBadge = {
@@ -215,10 +222,8 @@ document.addEventListener('DOMContentLoaded', () => {
         language: { noResults: function() { return 'No se encontraron empleados'; } }
     });
 
-    const hoy   = new Date().toISOString().slice(0,10);
-    const inicio = new Date(); inicio.setDate(1);
-    document.getElementById('filterFrom').value = inicio.toISOString().slice(0,10);
-    document.getElementById('filterTo').value   = hoy;
+    document.getElementById('filterFrom').value = localDateStr(firstDayOfMonth());
+    document.getElementById('filterTo').value   = localDateStr(addDays(new Date(), 30));
     loadEmpleados();
     loadTiposPermiso();
     loadPermisos();
@@ -481,10 +486,8 @@ async function loadPermisos() {
 }
 
 function limpiarFiltros() {
-    const hoy = new Date().toISOString().slice(0,10);
-    const inicio = new Date(); inicio.setDate(1);
-    document.getElementById('filterFrom').value     = inicio.toISOString().slice(0,10);
-    document.getElementById('filterTo').value       = hoy;
+    document.getElementById('filterFrom').value     = localDateStr(firstDayOfMonth());
+    document.getElementById('filterTo').value       = localDateStr(addDays(new Date(), 30));
     document.getElementById('filterEmpleado').value = '';
     document.getElementById('filterEstado').value   = '';
     loadPermisos();
