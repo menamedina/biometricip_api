@@ -23,11 +23,7 @@ class AttendanceController extends Controller
 {
     private function attendanceScopeUserIds(User $user): \Illuminate\Support\Collection
     {
-        if ($user->ver_todos) {
-            return User::where('empresa_id', $user->empresa_id)->pluck('id');
-        }
-
-        return collect([$user->id]);
+        return collect($user->equipoIds());
     }
 
     public function index(Request $request): JsonResponse
